@@ -1,5 +1,12 @@
 # Changelog
 
+## 21.1.0.1
+
+- Includes Assorted Crates 21.1.0.1. Crates on a floor or ceiling face whoever places them, controllers
+  put items in a crate that already holds them first, and a crate with items in it can't be broken
+  instantly from the front
+- Matches Assorted Storage 13.0.3 for Minecraft 26.3
+
 ## 21.1.0.0
 
 First release for Minecraft 1.21.1, for NeoForge and Fabric. Releases for 1.21.1 are numbered 21.1.x.y, where 21.1 is the Minecraft version.

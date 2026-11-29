@@ -17,6 +17,7 @@ import com.grim3212.assorted.crates.common.item.CratesItems;
 import com.grim3212.assorted.crates.common.network.SyncCrate;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -304,7 +306,13 @@ public class CrateBlockEntity extends BlockEntity implements IMenuDataProvider<B
             return -1;
         }
 
-        return this.layout.getHitSlot(hit);
+        // Measured along the face the way it is drawn, so a turned floor crate takes clicks where its slots are
+        Vec3 fromCenter = hit.getLocation().subtract(Vec3.atCenterOf(hit.getBlockPos()));
+        return this.layout.getSlotAt(along(fromCenter, CrateBlock.faceRight(this.getBlockState())), along(fromCenter, CrateBlock.faceUp(this.getBlockState())));
+    }
+
+    private static double along(Vec3 fromCenter, Direction direction) {
+        return fromCenter.x * direction.getStepX() + fromCenter.y * direction.getStepY() + fromCenter.z * direction.getStepZ() + 0.5D;
     }
 
     @Override

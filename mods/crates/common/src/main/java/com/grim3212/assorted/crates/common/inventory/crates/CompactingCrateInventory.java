@@ -282,6 +282,12 @@ public class CompactingCrateInventory extends CrateSidedInv {
         }
     }
 
+    /** Every slot of a compactor set up for the item counts, as it moves the item to its own tier. */
+    @Override
+    public boolean holds(int slot, ItemStack stack) {
+        return super.holds(slot, stack) || (!this.areSlotsEmpty() && this.haveMatchForItemStack(stack));
+    }
+
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
         if (!this.haveMatchForItemStack(stack) && !this.areSlotsEmpty()) {
