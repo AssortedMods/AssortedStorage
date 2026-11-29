@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "assortedcrates:filled_crate_is_never_broken_instantly",
+  "structure": "assortedcrates:test_box",
+  "max_ticks": 40,
+  "setup_ticks": 0,
+  "required": true
+}

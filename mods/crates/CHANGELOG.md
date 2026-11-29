@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.3
+
+- Crates on a floor or ceiling now face whoever places them
+- The rotator majig turns a floor or ceiling crate when used on its side
+- Crate controllers put items in a crate that already holds them before starting a new slot
+- A crate with items in it can't be broken instantly from the front, so taking items out with a fast tool is safe
+- Upgrades can't be fitted to a locked crate without the key
+- Clicking a double crate on a ceiling picks the right slot
+- Crate controllers search big networks faster
+
 ## 2.0.2
 
 - Asking a crate what an extract would take, as hoppers and storage mods do, no longer changes the item in the slot

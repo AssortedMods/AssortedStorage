@@ -5,9 +5,12 @@ import com.grim3212.assorted.lib.core.inventory.locking.LockedStorageHandler;
 import com.grim3212.assorted.crates.common.block.blockentity.CrateBlockEntity;
 import com.grim3212.assorted.crates.common.block.blockentity.CrateControllerBlockEntity;
 import com.grim3212.assorted.crates.common.block.blockentity.CrateControllerBlockEntity.NetworkSlot;
+import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
+import it.unimi.dsi.fastutil.objects.Object2BooleanOpenCustomHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,6 +22,15 @@ import java.util.List;
  */
 public class CrateControllerInvWrapper implements IItemStorageHandler, LockedStorageHandler {
     protected final CrateControllerBlockEntity inv;
+
+    // Whether each item has room where the network already keeps it, worked out once a tick
+    private final Object2BooleanMap<ItemStack> homes = new Object2BooleanOpenCustomHashMap<>(ItemStackHashStrategy.INSTANCE);
+    private long homesTick = -1L;
+    // The key the answers were worked out for: a padlocked crate is only a home to an inserter it lets in
+    private String homesCode = "";
+    private boolean homesIgnoreLock;
+    private ItemStack lastAsked = ItemStack.EMPTY;
+    private boolean lastAnswer;
 
     public CrateControllerInvWrapper(CrateControllerBlockEntity inv) {
         this.inv = inv;
@@ -51,6 +63,63 @@ public class CrateControllerInvWrapper implements IItemStorageHandler, LockedSto
     private record Target(CrateSidedInv crate, int slot) {
     }
 
+    /** Whether a network slot is already this item's. See {@link CrateSidedInv#holds(int, ItemStack)}. */
+    public boolean holds(int slot, ItemStack stack) {
+        Target target = target(slot);
+        return target != null && target.crate().holds(target.slot(), stack);
+    }
+
+    /**
+     * Whether some slot already keeping the item would take more of it from this inserter. One pass
+     * over the network per item per tick, however many slots the inserter then walks.
+     */
+    private boolean hasHome(ItemStack stack, String inLockCode, boolean ignoreLock) {
+        Level level = this.inv.getLevel();
+        if (level == null) {
+            return false;
+        }
+
+        // With no code an insert goes in as anyone's, as it does in insertItem
+        boolean ignore = ignoreLock && !inLockCode.isEmpty();
+        if (level.getGameTime() != this.homesTick || ignore != this.homesIgnoreLock || !inLockCode.equals(this.homesCode)) {
+            clearHomes();
+            this.homesTick = level.getGameTime();
+            this.homesCode = inLockCode;
+            this.homesIgnoreLock = ignore;
+        }
+
+        // One inserter asks about the same stack slot after slot, so the last answer skips the hashing
+        if (ItemStack.isSameItemSameComponents(this.lastAsked, stack)) {
+            return this.lastAnswer;
+        }
+
+        ItemStack one = stack.copyWithCount(1);
+        this.lastAsked = one;
+        if (this.homes.containsKey(one)) {
+            return this.lastAnswer = this.homes.getBoolean(one);
+        }
+
+        boolean found = false;
+        for (NetworkSlot networkSlot : this.inv.getNetworkSlots()) {
+            if (level.getBlockEntity(networkSlot.pos()) instanceof CrateBlockEntity crate) {
+                CrateSidedInv crateInv = crate.getItemStackStorageHandler();
+                if (crateInv.holds(networkSlot.slot(), one) && crateInv.insertItem(networkSlot.slot(), one, true, inLockCode, ignore).isEmpty()) {
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        this.homes.put(one, found);
+        return this.lastAnswer = found;
+    }
+
+    /** Forgets what {@link #hasHome(ItemStack, String, boolean)} worked out, as anything moving items through the network must. */
+    public void clearHomes() {
+        this.homes.clear();
+        this.lastAsked = ItemStack.EMPTY;
+    }
+
     @Override
     @NotNull
     public ItemStack getStackInSlot(int slot) {
@@ -77,9 +146,18 @@ public class CrateControllerInvWrapper implements IItemStorageHandler, LockedSto
         if (target == null)
             return stack;
 
-        return inLockCode.isEmpty()
+        // An empty slot is refused while the item has room where the network already keeps it
+        if (target.crate().getSlotContents().get(target.slot()).isEmpty() && !target.crate().holds(target.slot(), stack) && hasHome(stack, inLockCode, ignoreLock))
+            return stack;
+
+        ItemStack remainder = inLockCode.isEmpty()
                 ? target.crate().insertItem(target.slot(), stack, simulate)
                 : target.crate().insertItem(target.slot(), stack, simulate, inLockCode, ignoreLock);
+
+        if (!simulate && remainder.getCount() != stack.getCount())
+            clearHomes();
+
+        return remainder;
     }
 
     @Override
@@ -98,9 +176,14 @@ public class CrateControllerInvWrapper implements IItemStorageHandler, LockedSto
         if (target == null)
             return ItemStack.EMPTY;
 
-        return inLockCode.isEmpty()
+        ItemStack extracted = inLockCode.isEmpty()
                 ? target.crate().extractItem(target.slot(), amount, simulate)
                 : target.crate().extractItem(target.slot(), amount, simulate, inLockCode, ignoreLock);
+
+        if (!simulate && !extracted.isEmpty())
+            clearHomes();
+
+        return extracted;
     }
 
     private boolean codeMatches(String s) {
@@ -124,6 +207,7 @@ public class CrateControllerInvWrapper implements IItemStorageHandler, LockedSto
         Target target = target(slot);
         if (target != null) {
             target.crate().setStackInSlot(target.slot(), stack);
+            clearHomes();
         }
     }
 
@@ -132,8 +216,16 @@ public class CrateControllerInvWrapper implements IItemStorageHandler, LockedSto
     @NotNull
     public Runnable captureSlot(int slot) {
         Target target = target(slot);
-        return target == null ? () -> {
-        } : target.crate().captureSlot(target.slot());
+        if (target == null) {
+            return () -> {
+            };
+        }
+
+        Runnable restore = target.crate().captureSlot(target.slot());
+        return () -> {
+            restore.run();
+            clearHomes();
+        };
     }
 
     @Override

@@ -119,8 +119,8 @@ public class CratesBlockstateProvider extends ModelProvider {
     }
 
     /**
-     * A crate's block state: rotated to its facing, with separate models for the two vertical
-     * faces. {@code WATERLOGGED} is not dispatched on.
+     * A crate's block state: rotated to its facing, with a second model for the floor and ceiling,
+     * which also turns with {@code ROTATION}. {@code WATERLOGGED} is not dispatched on.
      */
     private void crateState(BlockModelGenerators blockModels, Block b, CrateLayout layout, TextureMapping textures) {
         Identifier horizontal = crateChild(layout, false).create(ModelLocationUtils.getModelLocation(b), textures, blockModels.modelOutput);
@@ -130,13 +130,21 @@ public class CratesBlockstateProvider extends ModelProvider {
         MultiVariant upright = BlockModelGenerators.plainVariant(vertical);
 
         blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(b)
-                .with(PropertyDispatch.initial(CrateBlock.FACING)
-                        .select(Direction.DOWN, upright.with(BlockModelGenerators.X_ROT_180))
-                        .select(Direction.UP, upright)
-                        .select(Direction.NORTH, flat)
-                        .select(Direction.SOUTH, flat.with(BlockModelGenerators.Y_ROT_180))
-                        .select(Direction.WEST, flat.with(BlockModelGenerators.Y_ROT_270))
-                        .select(Direction.EAST, flat.with(BlockModelGenerators.Y_ROT_90))));
+                .with(PropertyDispatch.initial(CrateBlock.FACING, CrateBlock.ROTATION).generate((facing, rotation) -> switch (facing) {
+                    case DOWN -> turned(upright.with(BlockModelGenerators.X_ROT_180), rotation);
+                    case UP -> turned(upright, rotation);
+                    default -> turned(flat, facing);
+                })));
+    }
+
+    /** Turned about the vertical from north, the way the models are built. */
+    private static MultiVariant turned(MultiVariant model, Direction to) {
+        return switch (to) {
+            case EAST -> model.with(BlockModelGenerators.Y_ROT_90);
+            case SOUTH -> model.with(BlockModelGenerators.Y_ROT_180);
+            case WEST -> model.with(BlockModelGenerators.Y_ROT_270);
+            default -> model;
+        };
     }
 
     private static final Map<String, ModelTemplate> CRATE_CHILDREN = new HashMap<>();
