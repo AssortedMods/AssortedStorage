@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 
 import static com.grim3212.assorted.crates.gametest.CratesTestSupport.CODE;
 import static com.grim3212.assorted.crates.gametest.CratesTestSupport.oakCrate;
+import static com.grim3212.assorted.crates.gametest.CratesTestSupport.oakCrateQuadruple;
 
 /** Where a controller puts what it is given: with the crate already holding that item, before an empty slot. */
 final class ControllerTests {
@@ -38,7 +39,9 @@ final class ControllerTests {
         out.accept("controller_click_tops_up_then_overflows", ControllerTests::clickTopsUpThenOverflows);
         out.accept("controller_slot_locked_to_an_item_is_its_home", ControllerTests::slotLockedToAnItemIsItsHome);
         out.accept("controller_padlocked_crate_is_a_home_to_a_matching_key", ControllerTests::padlockedCrateIsAHomeToAMatchingKey);
-        out.accept("controller_item_in_several_crates_fills_the_nearest_with_room", ControllerTests::itemInSeveralCratesFillsTheNearestWithRoom);    }
+        out.accept("controller_item_in_several_crates_fills_the_nearest_with_room", ControllerTests::itemInSeveralCratesFillsTheNearestWithRoom);
+        out.accept("controller_fills_a_whole_crate_before_the_next", ControllerTests::fillsAWholeCrateBeforeTheNext);
+    }
 
     /** A controller, an empty crate beside it and a crate of diamonds past that. */
     private static CrateControllerBlockEntity network(GameTestHelper helper, int diamondsInFar) {
@@ -171,6 +174,31 @@ final class ControllerTests {
         helper.assertTrue(walkSlots(network, new ItemStack(Items.SAND)).isEmpty(), "three full sand crates stopped the network taking sand");
         helper.assertValueEqual(crate(helper, emptyPos).getLargeItemStack(0).getAmount(), 1, "sand that overflowed into the empty crate");
         helper.assertValueEqual(crate(helper, fullPos).getLargeItemStack(0).getAmount(), full, "sand in the nearest crate, full throughout");
+        helper.succeed();
+    }
+
+    /** Two empty four slot crates: new items take every slot of the nearer one before the other. */
+    private static void fillsAWholeCrateBeforeTheNext(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, CratesBlocks.CRATE_CONTROLLER.get());
+        helper.setBlock(NEAR, oakCrateQuadruple());
+        helper.setBlock(FAR, oakCrateQuadruple());
+        CrateControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER, CrateControllerBlockEntity.class);
+        controller.tick();
+        CrateControllerInvWrapper network = controller.getItemStackStorageHandler();
+
+        for (ItemStack stack : new ItemStack[]{new ItemStack(Items.DIAMOND), new ItemStack(Items.EMERALD), new ItemStack(Items.SAND)}) {
+            helper.assertTrue(walkSlots(network, stack).isEmpty(), "the network refused an item it had an empty slot for");
+        }
+        helper.assertTrue(crate(helper, FAR).areSlotsEmpty(), "an item went to the far crate while the near one had empty slots");
+
+        // A click follows the same order, and the sixth item is the first to reach the far crate.
+        ServerPlayer player = TestSupport.survivalPlayer(helper, new ItemStack(Items.COBBLESTONE, 10));
+        controller.use(player, InteractionHand.MAIN_HAND);
+        helper.assertValueEqual(crate(helper, NEAR).getLargeItemStack(3).getAmount(), 10, "cobblestone in the near crate's last slot");
+        helper.assertTrue(crate(helper, FAR).areSlotsEmpty(), "the click went to the far crate while the near one had an empty slot");
+
+        helper.assertTrue(walkSlots(network, new ItemStack(Items.GRAVEL)).isEmpty(), "the network refused an item with the near crate full");
+        helper.assertTrue(crate(helper, FAR).getLargeItemStack(0).getStack().is(Items.GRAVEL), "the far crate's first slot did not take the next item");
         helper.succeed();
     }
 

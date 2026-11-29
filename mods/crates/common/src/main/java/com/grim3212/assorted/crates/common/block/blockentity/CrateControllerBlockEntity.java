@@ -223,8 +223,8 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
     }
 
     /**
-     * Every slot the controller reaches, slot index first then nearest crate - the order it fills
-     * them, and the inventory other mods see.
+     * Every slot the controller reaches, nearest crate first and a crate's slots together - the order
+     * it fills them, and the inventory other mods see.
      */
     public List<NetworkSlot> getNetworkSlots() {
         return this.networkSlots;
@@ -285,14 +285,10 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
         // Sort by depth so when we query it later we don't need to sort each time
         connectedStorageCrates = connectedStorageCrates.stream().sorted((a, b) -> Integer.compare(a.getDepth(), b.getDepth())).collect(Collectors.toList());
 
-        int maxSlots = connectedStorageCrates.stream().max((a, b) -> Integer.compare(a.getNumSlots(), b.getNumSlots())).map(x -> x.getNumSlots()).get();
-
-        // Slot index first, crates already sorted by depth: the order the controller fills them.
-        for (int i = 0; i < maxSlots; i++) {
-            for (CrateConnection connection : this.connectedStorageCrates) {
-                if (connection.getNumSlots() > i) {
-                    networkSlots.add(new NetworkSlot(connection.getPos(), i));
-                }
+        // Nearest crate first and every slot of a crate before the next: the order the controller fills them.
+        for (CrateConnection connection : this.connectedStorageCrates) {
+            for (int i = 0; i < connection.getNumSlots(); i++) {
+                networkSlots.add(new NetworkSlot(connection.getPos(), i));
             }
         }
     }
