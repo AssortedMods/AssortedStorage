@@ -67,6 +67,7 @@ public class CrateBlockEntityRenderer implements BlockEntityRenderer<CrateBlockE
         int slots = crate.getLayout().getNumStacks();
 
         state.facing = crate.getBlockState().getValue(CrateBlock.FACING);
+        state.rotation = crate.getBlockState().getValue(CrateBlock.ROTATION);
         state.layout = crate.getLayout();
         state.itemLightCoords = inventory.hasGlowUpgrade() ? LightCoordsUtil.FULL_BRIGHT : state.lightCoords;
         state.anySlotLocked = inventory.anySlotsLocked();
@@ -103,7 +104,7 @@ public class CrateBlockEntityRenderer implements BlockEntityRenderer<CrateBlockE
 
     private void submitItems(CrateRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
         poseStack.pushPose();
-        faceCrate(state.facing, poseStack);
+        faceCrate(state, poseStack);
         poseStack.translate(0.0D, 0.0D, 0.449D);
 
         poseStack.scale(0.5f, 0.5f, 0.5f);
@@ -170,7 +171,7 @@ public class CrateBlockEntityRenderer implements BlockEntityRenderer<CrateBlockE
         }
 
         poseStack.pushPose();
-        faceCrate(state.facing, poseStack);
+        faceCrate(state, poseStack);
         poseStack.translate(-0.5D, 0.5D, 0.45D);
         float scale = 0.012F * 0.6666667F;
         poseStack.scale(scale, -scale, scale);
@@ -213,11 +214,14 @@ public class CrateBlockEntityRenderer implements BlockEntityRenderer<CrateBlockE
      * Rotates into the crate's face. Shared by the item, upgrade and lock passes, which all repeated
      * it inline.
      */
-    public static void faceCrate(Direction facing, PoseStack poseStack) {
+    public static void faceCrate(CrateRenderState state, PoseStack poseStack) {
+        Direction facing = state.facing;
         poseStack.translate(0.5D, 0.5D, 0.5D);
         if (facing.getAxis().isHorizontal()) {
             poseStack.rotate(Axis.YP.rotationDegrees(-facing.toYRot()));
         } else {
+            // Turned about the vertical first; north is the turn a floor or ceiling crate always had
+            poseStack.rotate(Axis.YP.rotationDegrees(180.0F - state.rotation.toYRot()));
             poseStack.rotate(Axis.XP.rotationDegrees(facing == Direction.DOWN ? 90F : 270F));
         }
     }

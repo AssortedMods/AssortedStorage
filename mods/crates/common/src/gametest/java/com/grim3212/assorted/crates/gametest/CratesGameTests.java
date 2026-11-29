@@ -26,6 +26,8 @@ public final class CratesGameTests {
         CrossLoaderDataTests.register(out);
         FamilyTests.register(out);
         ClickTests.register(out);
+        ControllerTests.register(out);
+        RotationTests.register(out);
         CommonTests.register(out, Constants.MOD_ID);
     }
 }

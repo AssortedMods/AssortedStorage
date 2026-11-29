@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "assortedcrates:turned_crate_takes_clicks_where_its_slots_are",
+  "structure": "assortedcrates:test_box",
+  "max_ticks": 40,
+  "setup_ticks": 0,
+  "required": true
+}

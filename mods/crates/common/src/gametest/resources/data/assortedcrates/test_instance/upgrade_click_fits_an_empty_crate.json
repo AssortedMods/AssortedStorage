@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "assortedcrates:upgrade_click_fits_an_empty_crate",
+  "structure": "assortedcrates:test_box",
+  "max_ticks": 40,
+  "setup_ticks": 0,
+  "required": true
+}

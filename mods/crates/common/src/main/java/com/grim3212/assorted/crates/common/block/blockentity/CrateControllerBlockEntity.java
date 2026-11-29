@@ -1,7 +1,6 @@
 package com.grim3212.assorted.crates.common.block.blockentity;
 
 import com.grim3212.assorted.lib.core.inventory.locking.LockItems;
-import com.google.common.collect.Queues;
 import com.grim3212.assorted.lib.client.model.data.IBlockModelData;
 import com.grim3212.assorted.lib.client.model.data.IModelDataBuilder;
 import com.grim3212.assorted.lib.core.block.IBlockEntityWithModelData;
@@ -19,6 +18,7 @@ import com.grim3212.assorted.crates.common.properties.CratesModelProperties;
 import net.minecraft.util.Util;
 import com.grim3212.assorted.lib.core.inventory.locking.StorageUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -223,8 +223,8 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
     }
 
     /**
-     * Every slot the controller reaches, slot index first then nearest crate - the order it fills
-     * them, and the inventory other mods see.
+     * Every slot the controller reaches, nearest crate first and a crate's slots together - the order
+     * it fills them, and the inventory other mods see.
      */
     public List<NetworkSlot> getNetworkSlots() {
         return this.networkSlots;
@@ -237,17 +237,17 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
 
         connectedStorageCrates.clear();
         networkSlots.clear();
+        this.crateControllerInvWrapper.clearHomes();
 
         BlockPos start = this.getBlockPos();
 
-        Queue<BlockPos> searching = Queues.newConcurrentLinkedQueue();
-        List<BlockPos> processed = new ArrayList<>();
-        List<BlockPos> knownConnections = new ArrayList<>();
+        // Hashed, as a list made every lookup a walk over everything found so far
+        Queue<BlockPos> searching = new ArrayDeque<>();
+        Set<BlockPos> processed = new HashSet<>();
         searching.add(start);
         processed.add(start);
 
         while (!searching.isEmpty()) {
-            // Remove first index
             BlockPos checking = searching.remove();
 
             int dist = start.distManhattan(checking);
@@ -264,22 +264,16 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
                 continue;
             }
 
-            if (knownConnections.contains(checking)) {
-                continue;
-            }
-
             ICrateSystem crateSystem = (ICrateSystem) block;
             int numSlots = crateSystem.numSlots(level, checking);
             if (numSlots > 0) {
-                knownConnections.add(checking);
                 connectedStorageCrates.add(new CrateConnection(checking, dist, numSlots));
             }
 
-            BlockPos[] neighbors = new BlockPos[]{checking.west(), checking.east(), checking.south(), checking.north(), checking.above(), checking.below()};
-            for (BlockPos pos : neighbors) {
-                if (!processed.contains(pos)) {
+            for (Direction direction : Direction.values()) {
+                BlockPos pos = checking.relative(direction);
+                if (processed.add(pos)) {
                     searching.add(pos);
-                    processed.add(pos);
                 }
             }
         }
@@ -291,48 +285,44 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
         // Sort by depth so when we query it later we don't need to sort each time
         connectedStorageCrates = connectedStorageCrates.stream().sorted((a, b) -> Integer.compare(a.getDepth(), b.getDepth())).collect(Collectors.toList());
 
-        int maxSlots = connectedStorageCrates.stream().max((a, b) -> Integer.compare(a.getNumSlots(), b.getNumSlots())).map(x -> x.getNumSlots()).get();
-
-        // Slot index first, crates already sorted by depth: the order the controller fills them.
-        for (int i = 0; i < maxSlots; i++) {
-            for (CrateConnection connection : this.connectedStorageCrates) {
-                if (connection.getNumSlots() > i) {
-                    networkSlots.add(new NetworkSlot(connection.getPos(), i));
-                }
+        // Nearest crate first and every slot of a crate before the next: the order the controller fills them.
+        for (CrateConnection connection : this.connectedStorageCrates) {
+            for (int i = 0; i < connection.getNumSlots(); i++) {
+                networkSlots.add(new NetworkSlot(connection.getPos(), i));
             }
         }
+    }
+
+    /**
+     * Stores as much of a stack as the network takes and returns the rest. Slots already holding the
+     * item go first, then the walk starts over for whatever is left.
+     */
+    private ItemStack insertIntoNetwork(ItemStack stack) {
+        ItemStack remaining = stack;
+        for (int pass = 0; pass < 2 && !remaining.isEmpty(); pass++) {
+            for (int slot = 0; slot < this.networkSlots.size() && !remaining.isEmpty(); slot++) {
+                if (pass == 0 && !this.crateControllerInvWrapper.holds(slot, remaining)) {
+                    continue;
+                }
+
+                // An empty slot takes one stack at a time, so keep at it while it takes anything
+                ItemStack before;
+                do {
+                    before = remaining;
+                    remaining = this.crateControllerInvWrapper.insertItem(slot, before, false, this.getLockCode(), false);
+                } while (!remaining.isEmpty() && remaining.getCount() < before.getCount());
+            }
+        }
+
+        return remaining;
     }
 
     public InteractionResult use(Player player, InteractionHand handIn) {
         ItemStack playerStack = player.getItemInHand(handIn).copyWithCount(1);
         if (player.getUUID().equals(playerTimerUUID) && Util.getMillis() - playerTimerMillis < 275 && playerTimerStack != ItemStack.EMPTY) {
-            List<Integer> slots = CrateBlockEntity.findMatchingStacks(player, playerTimerStack);
-            int networkSize = this.networkSlots.size();
-
-            for (int playerSlot : slots) {
-                ItemStack slotItem = player.getInventory().getItem(playerSlot).copy();
-
-                for (int connectionSlot = 0; connectionSlot < networkSize; connectionSlot++) {
-                    ItemStack insertReturn = this.getItemStackStorageHandler().insertItem(connectionSlot, slotItem, false, this.getLockCode(), false);
-
-                    // We added all of the stack to this slot
-                    if (insertReturn.isEmpty()) {
-                        player.getInventory().setItem(playerSlot, ItemStack.EMPTY);
-
-                        // We break out to process the next player stack
-                        break;
-                    }
-
-                    // This slot accepted a partial amount of our item
-                    if (slotItem != insertReturn) {
-                        player.getInventory().getItem(playerSlot).shrink(slotItem.getCount() - insertReturn.getCount());
-                        // We have a different amount to search for now in the remaining slots
-                        slotItem = insertReturn.copy();
-
-                        // Reset iteration to retry at the same slot we were on
-                        connectionSlot--;
-                    }
-                }
+            for (int playerSlot : CrateBlockEntity.findMatchingStacks(player, playerTimerStack)) {
+                ItemStack slotItem = player.getInventory().getItem(playerSlot);
+                player.getInventory().setItem(playerSlot, insertIntoNetwork(slotItem.copy()));
             }
 
             playerTimerUUID = null;
@@ -341,31 +331,12 @@ public class CrateControllerBlockEntity extends BlockEntity implements INamed, I
             return InteractionResult.SUCCESS;
         }
 
-        ItemStack playerItem = player.getItemInHand(handIn).copy();
-        for (int connectionSlot = 0; connectionSlot < this.networkSlots.size(); connectionSlot++) {
-            ItemStack insertReturn = this.getItemStackStorageHandler().insertItem(connectionSlot, playerItem, false, this.getLockCode(), false);
-
-            // We added all of the stack to this slot
-            if (insertReturn.isEmpty()) {
-                player.getItemInHand(handIn).shrink(playerItem.getCount());
-                playerItem = ItemStack.EMPTY;
-                break;
-            }
-
-            // This slot accepted a partial amount of our item
-            if (playerItem != insertReturn) {
-                player.getItemInHand(handIn).shrink(playerItem.getCount() - insertReturn.getCount());
-                // We have a different amount to search for now in the remaining slots
-                playerItem = insertReturn.copy();
-
-                // Reset iteration to retry at the same slot we were on
-                connectionSlot--;
-            }
-        }
+        ItemStack remaining = insertIntoNetwork(player.getItemInHand(handIn).copy());
+        player.setItemInHand(handIn, remaining);
 
         // If we were able to place the whole stack in our inventory then set
         // the timer fields for detecting double click
-        if (playerItem.isEmpty()) {
+        if (remaining.isEmpty()) {
             playerTimerUUID = player.getUUID();
             playerTimerMillis = Util.getMillis();
             playerTimerStack = playerStack;

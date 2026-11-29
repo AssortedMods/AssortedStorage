@@ -79,7 +79,9 @@ public class CratesLanguageProvider extends LibLanguageProvider {
         this.add(chapter + ".crates.title", "Crates");
         this.add(chapter + ".crates",
                 "A crate holds one kind of item and a lot of it. By default 32 stacks." + BREAK
-                        + "There is a crate for every wood, and they are all the same size.");
+                        + "There is a crate for every wood, and they are all the same size." + BREAK
+                        + "Right click the front to put items in and left click to take one out. Sneak to take a "
+                        + "whole stack. Crates can be placed on the floor and ceiling.");
 
         this.add(chapter + ".sizes.title", "Compartments");
         this.add(chapter + ".sizes",
@@ -91,9 +93,11 @@ public class CratesLanguageProvider extends LibLanguageProvider {
         this.add(chapter + ".controller.title", "Crate Controller");
         this.add(chapter + ".controller",
                 "A controller gathers every crate it is connected to into one inventory, so a wall of crates "
-                        + "can befilled from a single block." + BREAK
+                        + "can be filled from a single block." + BREAK
                         + "Crates connect through each other, so the controller only needs to touch the "
-                        + "network once.");
+                        + "network once." + BREAK
+                        + "Items go to a crate that already holds them first. A new slot is only used once those "
+                        + "are full.");
 
         this.add(chapter + ".bridge.title", "Crate Bridge");
         this.add(chapter + ".bridge",
@@ -102,19 +106,21 @@ public class CratesLanguageProvider extends LibLanguageProvider {
 
         this.add(chapter + ".compacting.title", "Compacting Crate");
         this.add(chapter + ".compacting",
-                "A compacting crate can display the different levels of an item group. For exmaple if you place nine iron "
-                        + "ingots, you will see the option of them as a iron block as well as iron nuggets.");
+                "A compacting crate can display the different levels of an item group. For example if you place nine iron "
+                        + "ingots, you will see the option of them as an iron block as well as iron nuggets.");
 
         this.add(chapter + ".upgrades.title", "Crate Upgrades");
         this.add(chapter + ".upgrades",
                 "Upgrades slot into a crate and change how it behaves. The blank upgrade is the base the "
-                        + "others are made from." + BREAK
+                        + "others are made from. Right click a crate with an upgrade to fit it." + BREAK
                         + "Glow lights the crate to make it easier to see at night. Void throws away anything that will not fit. Amount shows how full it is, simply or exactly. "
                         + "Redstone gives out a signal, from all slots or from whichever one you pick.");
 
         this.add(chapter + ".rotator_majig.title", "Rotator Majig");
         this.add(chapter + ".rotator_majig",
                 "The rotator majig turns whatever you right click into its next facing. Handy for pointing a "
-                        + "crate, a hopper or anything else the right way round without breaking it first.");
+                        + "crate, a hopper or anything else the right way round without breaking it first." + BREAK
+                        + "On the front of a crate it turns the item shown in that slot. On the side of a floor or "
+                        + "ceiling crate it turns the whole crate.");
     }
 }

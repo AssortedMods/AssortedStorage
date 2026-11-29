@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "assortedcrates:controller_slot_locked_to_an_item_is_its_home",
+  "structure": "assortedcrates:test_box",
+  "max_ticks": 40,
+  "setup_ticks": 0,
+  "required": true
+}

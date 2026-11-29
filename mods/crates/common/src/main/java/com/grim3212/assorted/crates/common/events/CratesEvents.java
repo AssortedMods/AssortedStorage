@@ -1,6 +1,7 @@
 package com.grim3212.assorted.crates.common.events;
 
 import com.grim3212.assorted.lib.core.inventory.locking.LockItems;
+import com.grim3212.assorted.lib.core.inventory.locking.StorageAccessUtil;
 import com.grim3212.assorted.lib.events.UseBlockEvent;
 import com.grim3212.assorted.lib.platform.Services;
 import com.grim3212.assorted.lib.core.storage.ICrateUpgrade;
@@ -33,38 +34,29 @@ public class CratesEvents {
         BlockPos pos = hitResult.getBlockPos();
 
         // By tag, so crates need not know the mod that adds level upgrades, and unlike other upgrades several fit
-        if (stack.is(CratesTags.Items.STORAGE_LEVEL_UPGRADES)) {
-            if (level.getBlockEntity(pos) instanceof CrateBlockEntity crate) {
-                int firstEmptySlot = firstEmptyUpgradeSlot(crate);
-                if (firstEmptySlot > 0) {
-                    return install(level, crate, firstEmptySlot, stack);
-                }
-            }
-
-            return InteractionResult.PASS;
-        } else if (LockItems.isLock(stack)) {
-            if (level.getBlockEntity(pos) instanceof CrateBlockEntity crate) {
-                if (!crate.isLocked() && LockItems.isCodedLock(stack)) {
-                    // The 0 slot is for Padlocks only
-                    return install(level, crate, 0, stack);
-                }
-            }
-
-            return InteractionResult.PASS;
-        } else if (stack.getItem() instanceof ICrateUpgrade) {
-            if (level.getBlockEntity(pos) instanceof CrateBlockEntity crate) {
-                int firstEmptySlot = firstEmptyUpgradeSlot(crate);
-                if (firstEmptySlot > 0) {
-                    boolean alreadyExists = crate.getItemStackStorageHandler().getEnhancements().stream().anyMatch(slotStack -> slotStack.getItem() == stack.getItem());
-                    if (!alreadyExists) {
-                        return install(level, crate, firstEmptySlot, stack);
-                    }
-                }
-            }
+        boolean levelUpgrade = stack.is(CratesTags.Items.STORAGE_LEVEL_UPGRADES);
+        boolean lock = LockItems.isLock(stack);
+        if (!levelUpgrade && !lock && !(stack.getItem() instanceof ICrateUpgrade)) {
             return InteractionResult.PASS;
         }
 
-        return InteractionResult.PASS;
+        // A locked crate only takes upgrades from someone who could open it
+        if (!(level.getBlockEntity(pos) instanceof CrateBlockEntity crate) || !StorageAccessUtil.canAccess(level, pos, player)) {
+            return InteractionResult.PASS;
+        }
+
+        if (lock) {
+            // The 0 slot is for Padlocks only
+            return !crate.isLocked() && LockItems.isCodedLock(stack) ? install(level, crate, 0, stack) : InteractionResult.PASS;
+        }
+
+        int firstEmptySlot = firstEmptyUpgradeSlot(crate);
+        if (firstEmptySlot <= 0) {
+            return InteractionResult.PASS;
+        }
+
+        boolean alreadyExists = !levelUpgrade && crate.getItemStackStorageHandler().getEnhancements().stream().anyMatch(slotStack -> slotStack.getItem() == stack.getItem());
+        return alreadyExists ? InteractionResult.PASS : install(level, crate, firstEmptySlot, stack);
     }
 
     /** The first free upgrade slot, or 0 - the padlock's own slot, never free to an upgrade - when there is none. */

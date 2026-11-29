@@ -138,6 +138,11 @@ public class CrateSidedInv implements IItemStorageHandler, LockedStorageHandler,
         return this.slotContents.stream().anyMatch(stack -> stack.isLocked());
     }
 
+    /** Whether the slot is already this item's: holding some, or locked to it and run empty. */
+    public boolean holds(int slot, ItemStack stack) {
+        return slot >= 0 && slot < this.slotContents.size() && Services.INVENTORY.canItemStacksStack(stack, this.slotContents.get(slot).getStack());
+    }
+
     @Override
     @NotNull
     public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {

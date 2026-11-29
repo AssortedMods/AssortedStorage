@@ -1,5 +1,11 @@
 # Changelog
 
+## 13.0.3
+
+- Includes Assorted Crates 2.0.3. Crates on a floor or ceiling face whoever places them, controllers
+  put items in a crate that already holds them first, and a crate with items in it can't be broken
+  instantly from the front
+
 ## 13.0.2
 
 - Includes Assorted Crates 2.0.2 and Assorted Locks 2.0.2. Asking a crate what an extract would take no

@@ -12,6 +12,8 @@ import java.util.List;
 public class CrateRenderState extends BlockEntityRenderState {
 
     public Direction facing = Direction.NORTH;
+    /** {@code CrateBlock.ROTATION}: which way a floor or ceiling crate is turned. */
+    public Direction rotation = Direction.NORTH;
     public CrateLayout layout = CrateLayout.SINGLE;
     /** One per displayed slot, in slot order. */
     public List<ItemStackRenderState> items = Collections.emptyList();
