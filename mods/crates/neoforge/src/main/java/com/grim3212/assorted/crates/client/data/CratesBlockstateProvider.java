@@ -77,24 +77,33 @@ public class CratesBlockstateProvider extends BlockStateProvider {
     }
 
     /**
-     * A crate's block state: rotated to its facing, with separate models for the two vertical
-     * faces. {@code WATERLOGGED} is not dispatched on. {@code facing_columns} names its texture
-     * directly, because a texture entry cannot refer to another slot.
+     * A crate's block state: rotated to its facing, with a second model for the floor and ceiling,
+     * which also turns with {@code ROTATION}. {@code WATERLOGGED} is not dispatched on.
      */
     private void crateState(Block b, CrateLayout layout, ResourceLocation facing, ResourceLocation sides, ResourceLocation facingColumns) {
         ModelFile horizontal = crateChild(name(b), layout, false, facing, sides, facingColumns);
         ModelFile vertical = crateChild(name(b) + "_vertical", layout, true, facing, sides, facingColumns);
 
-        getVariantBuilder(b).forAllStatesExcept(state -> switch (state.getValue(CrateBlock.FACING)) {
-            case DOWN -> ConfiguredModel.builder().modelFile(vertical).rotationX(180).build();
-            case UP -> ConfiguredModel.builder().modelFile(vertical).build();
-            case NORTH -> ConfiguredModel.builder().modelFile(horizontal).build();
-            case SOUTH -> ConfiguredModel.builder().modelFile(horizontal).rotationY(180).build();
-            case WEST -> ConfiguredModel.builder().modelFile(horizontal).rotationY(270).build();
-            case EAST -> ConfiguredModel.builder().modelFile(horizontal).rotationY(90).build();
+        getVariantBuilder(b).forAllStatesExcept(state -> {
+            Direction rotation = state.getValue(CrateBlock.ROTATION);
+            return switch (state.getValue(CrateBlock.FACING)) {
+                case DOWN -> ConfiguredModel.builder().modelFile(vertical).rotationX(180).rotationY(turn(rotation)).build();
+                case UP -> ConfiguredModel.builder().modelFile(vertical).rotationY(turn(rotation)).build();
+                case NORTH, SOUTH, WEST, EAST -> ConfiguredModel.builder().modelFile(horizontal).rotationY(turn(state.getValue(CrateBlock.FACING))).build();
+            };
         }, CrateBlock.WATERLOGGED);
 
         simpleBlockItem(b, horizontal);
+    }
+
+    /** The turn about the vertical from north, the way the models are built. */
+    private static int turn(Direction to) {
+        return switch (to) {
+            case EAST -> 90;
+            case SOUTH -> 180;
+            case WEST -> 270;
+            default -> 0;
+        };
     }
 
     private ModelFile crateChild(String name, CrateLayout layout, boolean vertical, ResourceLocation facing, ResourceLocation sides, ResourceLocation facingColumns) {

@@ -38,7 +38,7 @@ public class AmountUpgradeRenderer implements ICrateUpgradeRenderer {
         boolean showFull = NBTHelper.getInt(upgrade, "Mode") > 0;
 
         poseStack.pushPose();
-        CrateBlockEntityRenderer.faceCrate(state.facing, poseStack);
+        CrateBlockEntityRenderer.faceCrate(state, poseStack);
         poseStack.translate(-0.5D, 0.5D, 0.45D);
         float scale = 0.012F * 0.6666667F;
         poseStack.scale(scale, -scale, scale);

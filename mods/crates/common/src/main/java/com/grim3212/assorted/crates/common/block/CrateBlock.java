@@ -47,6 +47,11 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    /** Which way a player faces to read a floor or ceiling crate the right way up. North on a wall crate. */
+    public static final DirectionProperty ROTATION = DirectionProperty.create("rotation", Direction.Plane.HORIZONTAL);
+
+    /** A crate holding items takes at least ten ticks to break from its front, whatever the tool. */
+    public static final float MAX_FILLED_DESTROY_PROGRESS = 0.1F;
 
     private final CrateLayout layout;
     private final Wood type;
@@ -69,12 +74,21 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
     private static final VoxelShape SIDE_VERTICAL_4 = Block.box(14.0D, 14.0D, 2.0D, 16.0D, 16.0D, 14.0D);
     public static final VoxelShape FINAL_VERTICAL_SHAPE = Shapes.or(TOP_VERTICAL_SHAPE, INSIDE_VERTICAL_SHAPE, BOTTOM_VERTICAL_SHAPE, SIDE_VERTICAL_1, SIDE_VERTICAL_2, SIDE_VERTICAL_3, SIDE_VERTICAL_4);
 
+    private static final VoxelShape TOP_TURNED_SHAPE = Block.box(14.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
+    private static final VoxelShape BOTTOM_TURNED_SHAPE = Block.box(0.0D, 0.0D, 0.0D, 2.0D, 16.0D, 16.0D);
+    private static final VoxelShape SIDE_TURNED_1 = Block.box(2.0D, 0.0D, 0.0D, 14.0D, 2.0D, 2.0D);
+    private static final VoxelShape SIDE_TURNED_2 = Block.box(2.0D, 14.0D, 0.0D, 14.0D, 16.0D, 2.0D);
+    private static final VoxelShape SIDE_TURNED_3 = Block.box(2.0D, 0.0D, 14.0D, 14.0D, 2.0D, 16.0D);
+    private static final VoxelShape SIDE_TURNED_4 = Block.box(2.0D, 14.0D, 14.0D, 14.0D, 16.0D, 16.0D);
+    /** {@link #FINAL_VERTICAL_SHAPE} for a floor or ceiling crate read from the east or west. */
+    public static final VoxelShape FINAL_TURNED_SHAPE = Shapes.or(TOP_TURNED_SHAPE, INSIDE_VERTICAL_SHAPE, BOTTOM_TURNED_SHAPE, SIDE_TURNED_1, SIDE_TURNED_2, SIDE_TURNED_3, SIDE_TURNED_4);
+
     public CrateBlock(Wood type, CrateLayout layout, Block.Properties props) {
         super(props.lightLevel(x -> 1));
 
         this.type = type;
         this.layout = layout;
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ROTATION, Direction.NORTH).setValue(WATERLOGGED, false));
     }
 
     public CrateLayout getLayout() {
@@ -87,7 +101,26 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FACING).getAxis().isHorizontal() ? FINAL_SHAPE : FINAL_VERTICAL_SHAPE;
+        if (state.getValue(FACING).getAxis().isHorizontal()) {
+            return FINAL_SHAPE;
+        }
+
+        return state.getValue(ROTATION).getAxis() == Direction.Axis.X ? FINAL_TURNED_SHAPE : FINAL_VERTICAL_SHAPE;
+    }
+
+    /** The way up the crate's face runs in the world, the way its slots are drawn. */
+    public static Direction faceUp(BlockState state) {
+        return switch (state.getValue(FACING)) {
+            case UP -> state.getValue(ROTATION);
+            case DOWN -> state.getValue(ROTATION).getOpposite();
+            default -> Direction.UP;
+        };
+    }
+
+    /** The way the crate's face runs to the right of someone reading it. */
+    public static Direction faceRight(BlockState state) {
+        Direction facing = state.getValue(FACING);
+        return facing.getAxis().isHorizontal() ? facing.getCounterClockWise() : state.getValue(ROTATION).getClockWise();
     }
 
     @Override
@@ -97,7 +130,7 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, WATERLOGGED);
+        builder.add(FACING, ROTATION, WATERLOGGED);
     }
 
     @Override
@@ -113,7 +146,11 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         FluidState fluidstate = context.getLevel().getFluidState(context.getClickedPos());
 
-        return this.defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite()).setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
+        Direction facing = context.getNearestLookingDirection().getOpposite();
+        // A floor or ceiling crate reads the right way up for whoever placed it
+        Direction rotation = facing.getAxis().isHorizontal() ? Direction.NORTH : context.getHorizontalDirection();
+
+        return this.defaultBlockState().setValue(FACING, facing).setValue(ROTATION, rotation).setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
     }
 
     @Override
@@ -132,7 +169,16 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
                 return -1.0F;
         }
 
-        return super.getDestroyProgress(state, player, worldIn, pos);
+        float progress = super.getDestroyProgress(state, player, worldIn, pos);
+        // Never an instant break from the front, or the click that takes items out mines a crate that still holds some
+        if (progress > MAX_FILLED_DESTROY_PROGRESS && te instanceof CrateBlockEntity crate && !crate.getItemStackStorageHandler().areSlotsEmpty()) {
+            BlockHitResult hit = getPlayerPOVHitResult(player.level(), player);
+            if (hit.getBlockPos().equals(pos) && hit.getDirection() == state.getValue(FACING)) {
+                return MAX_FILLED_DESTROY_PROGRESS;
+            }
+        }
+
+        return progress;
     }
 
     @Override
@@ -272,13 +318,15 @@ public class CrateBlock extends Block implements IBlockOnPlayerBreak, EntityBloc
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rot) {
-        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+        DirectionProperty turned = state.getValue(FACING).getAxis().isHorizontal() ? FACING : ROTATION;
+        return state.setValue(turned, rot.rotate(state.getValue(turned)));
     }
 
     @SuppressWarnings("deprecation") // NeoForge deprecates BlockState#rotate(Rotation) for its level aware overload; vanilla's own mirror calls this one
     @Override
     protected BlockState mirror(BlockState state, Mirror mirrorIn) {
-        return state.rotate(mirrorIn.getRotation(state.getValue(FACING)));
+        DirectionProperty turned = state.getValue(FACING).getAxis().isHorizontal() ? FACING : ROTATION;
+        return state.rotate(mirrorIn.getRotation(state.getValue(turned)));
     }
 
     protected boolean canBeLocked(Level worldIn, BlockPos pos) {

@@ -16,7 +16,7 @@ public class PadlockUpgradeRenderer implements ICrateUpgradeRenderer {
     @Override
     public void render(CrateRenderState state, ItemStack upgrade, PoseStack poseStack, MultiBufferSource buffer) {
         poseStack.pushPose();
-        CrateBlockEntityRenderer.faceCrate(state.facing, poseStack);
+        CrateBlockEntityRenderer.faceCrate(state, poseStack);
 
         poseStack.translate(-0.5D, 0.5D, 0.455D);
         float scale = 0.052F * 0.6666667F;

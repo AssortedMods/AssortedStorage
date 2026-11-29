@@ -1,24 +1,96 @@
 {
   "variants": {
-    "facing=down": {
+    "facing=down,rotation=east": {
+      "model": "assortedcrates:block/acacia_crate_triple_vertical",
+      "x": 180,
+      "y": 90
+    },
+    "facing=down,rotation=north": {
       "model": "assortedcrates:block/acacia_crate_triple_vertical",
       "x": 180
     },
-    "facing=east": {
+    "facing=down,rotation=south": {
+      "model": "assortedcrates:block/acacia_crate_triple_vertical",
+      "x": 180,
+      "y": 180
+    },
+    "facing=down,rotation=west": {
+      "model": "assortedcrates:block/acacia_crate_triple_vertical",
+      "x": 180,
+      "y": 270
+    },
+    "facing=east,rotation=east": {
       "model": "assortedcrates:block/acacia_crate_triple",
       "y": 90
     },
-    "facing=north": {
+    "facing=east,rotation=north": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 90
+    },
+    "facing=east,rotation=south": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 90
+    },
+    "facing=east,rotation=west": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 90
+    },
+    "facing=north,rotation=east": {
       "model": "assortedcrates:block/acacia_crate_triple"
     },
-    "facing=south": {
+    "facing=north,rotation=north": {
+      "model": "assortedcrates:block/acacia_crate_triple"
+    },
+    "facing=north,rotation=south": {
+      "model": "assortedcrates:block/acacia_crate_triple"
+    },
+    "facing=north,rotation=west": {
+      "model": "assortedcrates:block/acacia_crate_triple"
+    },
+    "facing=south,rotation=east": {
       "model": "assortedcrates:block/acacia_crate_triple",
       "y": 180
     },
-    "facing=up": {
+    "facing=south,rotation=north": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 180
+    },
+    "facing=south,rotation=south": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 180
+    },
+    "facing=south,rotation=west": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 180
+    },
+    "facing=up,rotation=east": {
+      "model": "assortedcrates:block/acacia_crate_triple_vertical",
+      "y": 90
+    },
+    "facing=up,rotation=north": {
       "model": "assortedcrates:block/acacia_crate_triple_vertical"
     },
-    "facing=west": {
+    "facing=up,rotation=south": {
+      "model": "assortedcrates:block/acacia_crate_triple_vertical",
+      "y": 180
+    },
+    "facing=up,rotation=west": {
+      "model": "assortedcrates:block/acacia_crate_triple_vertical",
+      "y": 270
+    },
+    "facing=west,rotation=east": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 270
+    },
+    "facing=west,rotation=north": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 270
+    },
+    "facing=west,rotation=south": {
+      "model": "assortedcrates:block/acacia_crate_triple",
+      "y": 270
+    },
+    "facing=west,rotation=west": {
       "model": "assortedcrates:block/acacia_crate_triple",
       "y": 270
     }

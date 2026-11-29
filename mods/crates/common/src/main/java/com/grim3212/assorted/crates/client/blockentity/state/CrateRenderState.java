@@ -14,6 +14,8 @@ import java.util.List;
 public class CrateRenderState {
 
     public Direction facing = Direction.NORTH;
+    /** {@code CrateBlock.ROTATION}: which way a floor or ceiling crate is turned. */
+    public Direction rotation = Direction.NORTH;
     public CrateLayout layout = CrateLayout.SINGLE;
     /** The stored item of each displayed slot, in slot order. */
     public List<ItemStack> items = Collections.emptyList();
