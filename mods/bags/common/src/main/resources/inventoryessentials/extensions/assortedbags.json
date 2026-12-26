@@ -1,0 +1,12 @@
+{
+  "sorting": {
+    "sortableSlots": [
+      {
+        "slotClass": "com.grim3212.assorted.bags.common.inventory.bag.BagSlot"
+      },
+      {
+        "slotClass": "com.grim3212.assorted.bags.common.inventory.enderbag.EnderBagSlot"
+      }
+    ]
+  }
+}

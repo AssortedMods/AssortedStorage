@@ -1,5 +1,12 @@
 # Changelog
 
+## 21.1.0.2
+
+- Includes Assorted Bags 21.1.0.1, Assorted Containers 21.1.0.1 and Assorted Locks 21.1.0.1, so Inventory
+  Essentials sorts bags, ender bags, lockers, item towers and the key ring. Sorting chests, barrels
+  and shulker boxes with it needs Assorted Lib 21.1.0.4
+- Matches Assorted Storage 13.0.4 for Minecraft 26.3
+
 ## 21.1.0.1
 
 - Includes Assorted Crates 21.1.0.1. Crates on a floor or ceiling face whoever places them, controllers

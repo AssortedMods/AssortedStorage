@@ -1,0 +1,9 @@
+{
+  "sorting": {
+    "sortableSlots": [
+      {
+        "slotClass": "com.grim3212.assorted.containers.common.inventory.MoveableSlot"
+      }
+    ]
+  }
+}
