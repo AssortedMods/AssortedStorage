@@ -1,5 +1,11 @@
 # Changelog
 
+## 13.0.4
+
+- Includes Assorted Bags 2.0.2, Assorted Containers 2.0.1 and Assorted Locks 2.0.3, so Inventory
+  Essentials sorts bags, ender bags, lockers, item towers and the key ring. Sorting chests, barrels
+  and shulker boxes with it needs Assorted Lib 5.0.6
+
 ## 13.0.3
 
 - Includes Assorted Crates 2.0.3. Crates on a floor or ceiling face whoever places them, controllers

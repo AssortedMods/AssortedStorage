@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+- Fixed Inventory Essentials not sorting bags and ender bags
+
 ## 2.0.1
 
 - Sorting mods such as ClientSort sort bags and ender bags, locked ones too, and leave the lock where it is

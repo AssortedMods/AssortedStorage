@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Fixed Inventory Essentials not sorting lockers and item towers
+
 ## 2.0.0
 
 Updated to Minecraft 26.3, for NeoForge and Fabric.

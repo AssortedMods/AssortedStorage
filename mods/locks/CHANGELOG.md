@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- Fixed Inventory Essentials not sorting the key ring
+
 ## 2.0.2
 
 - Keys and the key ring can be worn in a Curios belt slot; the belt tag was in a folder that never loaded
