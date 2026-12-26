@@ -1,5 +1,9 @@
 package com.grim3212.assorted.bags.gametest;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.grim3212.assorted.bags.common.inventory.bag.BagSlot;
+import com.grim3212.assorted.bags.common.inventory.enderbag.EnderBagSlot;
 import com.grim3212.assorted.lib.core.inventory.locking.StorageUtil;
 import com.grim3212.assorted.lib.core.storage.ender.EnderSavedData;
 import com.grim3212.assorted.lib.util.NBTHelper;
@@ -15,9 +19,16 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -38,6 +49,7 @@ final class BagTests {
         out.accept("bag_holds_items_across_save_load", BagTests::bagHoldsItemsAcrossSaveLoad);
         out.accept("ender_bag_opens_the_players_ender_chest", BagTests::enderBagOpensThePlayersEnderChest);
         out.accept("ender_bag_follows_its_lock", BagTests::enderBagFollowsItsLock);
+        out.accept("inventory_essentials_sorts_its_slots", BagTests::inventoryEssentialsSortsItsSlots);
     }
 
     /**
@@ -141,6 +153,37 @@ final class BagTests {
         menu.getSlot(0).set(ItemStack.EMPTY);
         menu.broadcastChanges();
         helper.assertTrue(menu.getSlot(1).getItem().is(Items.DIAMOND), "taking the lock out did not switch back to the player's ender chest");
+        helper.succeed();
+    }
+
+    /**
+     * Inventory Essentials only sorts slots whose class is exactly vanilla's, or one a mod names in
+     * {@code inventoryessentials/extensions/*.json}. Bags and ender bags have slot classes of their own.
+     * It matches by class name, so a renamed or moved slot class would quietly stop being sorted.
+     */
+    private static void inventoryEssentialsSortsItsSlots(GameTestHelper helper) {
+        String path = "inventoryessentials/extensions/assortedbags.json";
+        Set<String> named = new HashSet<>();
+        try (InputStream in = BagSlot.class.getClassLoader().getResourceAsStream(path)) {
+            helper.assertTrue(in != null, path + " is not in the mod");
+            JsonElement root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            for (JsonElement entry : root.getAsJsonObject().getAsJsonObject("sorting").getAsJsonArray("sortableSlots")) {
+                named.add(entry.getAsJsonObject().get("slotClass").getAsString());
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("could not read " + path, e);
+        }
+
+        helper.assertTrue(named.contains(BagSlot.class.getName()), "bag slots are not named as sortable");
+        helper.assertTrue(named.contains(EnderBagSlot.class.getName()), "ender bag slots are not named as sortable");
+        for (String name : named) {
+            try {
+                helper.assertTrue(Slot.class.isAssignableFrom(Class.forName(name)), name + " is not a slot");
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(name + " is named as sortable but does not exist", e);
+            }
+        }
+
         helper.succeed();
     }
 }
