@@ -1,3 +1,23 @@
 plugins {
     id 'com.grim3212.assorted.fabric'
 }
+
+// Inventory Essentials itself, for the client gametest that sorts a chest with it.
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+dependencies {
+    gametestRuntimeOnly 'maven.modrinth:inventory-essentials:26.3.0.6+fabric-26.3'
+    gametestRuntimeOnly 'maven.modrinth:balm:26.3.0.4+fabric-26.3'
+}
